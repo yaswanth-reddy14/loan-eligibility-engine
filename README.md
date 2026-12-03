@@ -268,6 +268,18 @@ The application runs locally through Docker Compose, including its backend, data
 
 Local workflow integration and Mailpit notification capture have been verified.
 
+### Render
+
+The Docker web service runs the API and operator dashboard from the same origin. In Render, use the repository root as the Docker build context, select `backend/Dockerfile`, and use `/health` as the health check path. The container listens on Render's `PORT` and defaults to `8000` locally.
+
+Set `DATABASE_URL` to the PostgreSQL connection URL for the target environment. Set `API_TOKEN` and `WORKFLOW_SECRET` to distinct secrets of at least 24 characters. Run `alembic upgrade head` with that database configuration before serving traffic. Use an existing database and migration runner or the hosting plan's pre-deploy command.
+
+Set `S3_BUCKET`, `S3_ENDPOINT`, and `S3_PUBLIC_ENDPOINT` for the configured object store, or set both endpoint variables to empty strings for AWS S3. Configure the storage region via `AWS_REGION` and provide credentials via `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` when an execution identity is unavailable. Set the bucket's upload CORS rules for the dashboard origin.
+
+For the complete workflow, set `N8N_URL`, configure the n8n workflows and their shared `WORKFLOW_SECRET`, and run the `ingestion` and `dispatcher` workers with the same backend environment. Keep `EMAIL_DELIVERY_MODE=preview` and set `SMTP_HOST`, `SMTP_PORT`, and `NOTIFICATION_TEST_INBOX` to the controlled preview service and inbox.
+
+Use `/docs` for the API contract. A `503` from `/health` indicates that PostgreSQL is unavailable to the web service. Check database reachability and TLS settings. Vercel static hosting is unnecessary for the bundled dashboard because its API requests use the same origin.
+
 ### AWS Configuration
 
 The repository includes AWS Serverless configuration targeting Lambda, S3, and SQS.
