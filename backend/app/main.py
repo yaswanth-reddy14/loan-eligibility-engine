@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select, text
+from sqlalchemy.exc import OperationalError, TimeoutError
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -80,7 +81,10 @@ async def security_headers(request: Request, call_next: Any) -> Any:
 
 @app.get("/health")
 def health(db: Db) -> dict[str, str]:
-    db.execute(text("SELECT 1"))
+    try:
+        db.execute(text("SELECT 1"))
+    except (OperationalError, TimeoutError):
+        raise HTTPException(503, "Database temporarily unavailable") from None
     return {"status": "ok"}
 
 
